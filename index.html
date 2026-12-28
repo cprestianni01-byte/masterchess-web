@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>The Real MasterChess</title>
+<meta name="claude:search" content="App di scacchi in italiano che, dopo ogni mossa dell'avversario, mostra la mossa migliore calcolata da Stockfish e spiega perché. Si gioca contro il computer a otto livelli o si analizzano posizioni FEN e partite PGN, con indizi graduali e giudizio sulle proprie mosse. Scacchiera color petrolio con frecce arancioni. Simile a un allenatore o a un tutor di scacchi.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#17566b">
+<link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a20);--ink:light-dark(#10242d,#e8f1f4);--soft:light-dark(#4b626c,#a3b8c1);--panel:light-dark(#e6f1f4,#1a2a32);--line:light-dark(#bcd2da,#35505c);--petrol:light-dark(#17566b,#8fcadd);--on:light-dark(#fff,#0f1a20);--hot:light-dark(#c93c12,#ff8a5c);--band:#17566b;--sqL:#dcebef;--sqD:#5792a6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}button.main{background:var(--petrol);color:var(--on);border-color:var(--petrol)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}[hidden]{display:none!important}
+h2{font-size:20px;line-height:1.2;margin:0}p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--band);color:#fff}header>div{max-width:1120px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:12px}
+h1{font-size:20px;line-height:1.1;margin:0;flex:1}header button{background:none;color:#fff;border-color:#ffffff80}
+main{max-width:1120px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr)}
+#left{padding:10px 0 0}.pad{padding-inline:16px}
+#bar{display:flex;align-items:center;gap:10px;margin-bottom:8px}#bar b{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+#track{flex:1;height:14px;border-radius:7px;background:#1c2b34;border:1px solid var(--line);overflow:hidden}#fill{height:100%;width:50%;background:#fff;transition:width .4s}
+#wrap{position:relative;width:min(100%,calc(100dvh - 210px),620px);min-width:min(100%,300px);margin:auto;aspect-ratio:1}
+#board{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);width:100%;height:100%;user-select:none;-webkit-user-select:none}
+#board button{position:relative;min-height:0;border:0;border-radius:0;padding:0;background:var(--sqL);color:#1c4a5a;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#board .d{background:var(--sqD);color:#fff}#board .grab{touch-action:none}
+#board .last{background-image:linear-gradient(#ffd84d8c,#ffd84d8c)}#board .sel,#board .hint{box-shadow:inset 0 0 0 4px #f0532d}
+#board .chk{background-image:radial-gradient(circle,#e5200fd9 20%,#e5200f00 75%)}
+#board .go::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#0d2f3b8c}#board .cap::after{inset:4%;background:none;border:4px solid #0d2f3b8c}
+#board svg{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none}#board i{position:absolute;font:600 11px/1 Figtree,sans-serif;pointer-events:none}
+i.r{left:3px;top:3px}i.f{right:3px;bottom:3px}
+.w{fill:#fff;stroke:#14242c}.b{fill:#1c2b34;stroke:#0a1318}.w .x{stroke:#14242c;fill:none}.b .x{stroke:#cfe3ea;fill:none}
+#ghost{position:fixed;z-index:9;pointer-events:none;transform:translate(-50%,-60%)}#arrow{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding-block:10px}#tools button{padding:0 4px;font-size:14px}
+#prev{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--hot);color:var(--on);font-weight:600;padding:4px 16px}#prev button{background:none;border-color:currentColor}
+</style>
+<header><div><h1>The Real MasterChess</h1><button id="new">Nuova partita</button></div></header>
+<main><section id="left" aria-label="Scacchiera">
+<div id="bar" class="pad"><div id="track" role="img" aria-label="Valutazione"><div id="fill"></div></div><b id="num">0,0</b></div>
+<div id="wrap"><div id="board"></div><svg id="arrow" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
+<div id="prev" hidden><span>Anteprima della continuazione</span><button id="back">Torna alla partita</button></div>
+<div id="tools" class="pad"><button id="undo">Annulla</button><button id="flip">Ruota</button><button id="bk" aria-label="Mossa precedente">‹ Prec.</button><button id="fw" aria-label="Mossa successiva">Succ. ›</button><button id="copy">Copia</button></div>
+</section>
+<style>
+#right>div:empty{display:none}
+#right{padding:4px 16px 32px;display:grid;gap:14px;align-content:start}
+#status{font-weight:600;color:var(--soft);min-height:24px}#status.end{color:var(--ink);font-size:20px;line-height:1.25}
+.card{background:var(--panel);border-radius:14px;padding:16px;display:grid;gap:10px}.card.plain{background:none;border:1px solid var(--line)}
+.big{font-size:26px;font-weight:700;line-height:1.15;color:var(--hot)}.sub{font-weight:600;color:var(--soft);font-size:14px}
+.term{min-height:0;border:0;background:none;padding:0;border-radius:2px;font-weight:600;text-decoration:underline dotted;text-underline-offset:3px}
+.def{border-top:1px solid var(--line);padding-top:8px;font-size:15px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--panel);border-radius:12px;padding:4px}.card .seg{background:var(--bg)}
+.seg button{border:0;background:none;padding:0 6px;font-size:15px}.seg [aria-pressed=true]{background:var(--petrol);color:var(--on)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:0 10px;font-size:15px}
+.grade{display:inline-block;border-radius:8px;padding:2px 10px;font-weight:700;background:var(--petrol);color:var(--on);margin-right:8px}.grade.soso{background:#ffd84d;color:#2b2200}.grade.bad,.grade.awful{background:var(--hot)}
+.alt{border-top:1px solid var(--line);padding-top:8px}.row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1}
+#moves{display:flex;flex-wrap:wrap;gap:2px 4px;font-size:15px}#moves button{min-height:36px;padding:0 7px;border:0;background:none}#moves [aria-current]{background:var(--petrol);color:var(--on)}#moves span{align-self:center;color:var(--soft)}
+footer{font-size:13px;color:var(--soft)}a{color:var(--petrol)}
+dialog{border:0;border-radius:16px;padding:20px;width:min(94vw,440px);max-height:90dvh;overflow:auto;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
+dialog form{display:grid;gap:14px}label{font-weight:600;display:grid;gap:6px}textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:16px}input[type=range]{width:100%;height:32px;accent-color:var(--petrol)}
+#err{color:var(--hot);font-weight:600}#promo div{display:flex;gap:8px}#promo button{width:72px;height:72px;padding:6px;background:var(--sqD)}#promo svg{width:100%;height:100%}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}#left{position:sticky;top:0;align-self:start}#right{padding-top:14px}#wrap{width:min(100%,calc(100dvh - 180px),620px)}}
+</style>
+<section id="right" aria-label="Spiegazioni">
+<div id="lvl" class="seg" aria-label="Livello delle spiegazioni"><button data-v="base">Principiante</button><button data-v="medio">Intermedio</button><button data-v="pro">Avanzato</button></div>
+<div id="status" role="status">Carico Stockfish…</div>
+<div id="review"></div><div id="opp"></div><div id="best"></div>
+<div class="card plain" id="hist" hidden><span class="sub">Mosse</span><div id="moves"></div></div>
+<footer>Le mosse sono calcolate da <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19 lite</a> (<a href="https://www.gnu.org/licenses/gpl-3.0.html">licenza GPLv3</a>), le regole da <a href="https://github.com/jhlywa/chess.js">chess.js</a>. Per allenarsi e rivedere partite finite: durante una partita online contro altre persone questo aiuto è vietato.</footer>
+</section></main>
+<dialog id="setup"><form method="dialog">
+<h2>Nuova partita</h2>
+<div class="seg" id="mode"><button type="button" data-v="play">Contro il computer</button><button type="button" data-v="study">Analisi</button></div>
+<div class="seg" id="side"><button type="button" data-v="w">Bianco</button><button type="button" data-v="b">Nero</button></div>
+<label id="lp"><span>Livello del computer: <span id="pname"></span></span><input type="range" id="power" min="1" max="8" step="1"></label>
+<label id="li">Posizione FEN o partita PGN (facoltativa)<textarea id="imp" rows="4" spellcheck="false" placeholder="Lascia vuoto per la posizione iniziale"></textarea></label>
+<p id="err" role="alert"></p><div class="row"><button type="button" id="cancel">Chiudi</button><button type="button" id="start" class="main">Inizia</button></div>
+</form></dialog>
+<dialog id="promo"><h2 style="margin-bottom:12px">Promuovi a</h2><div></div></dialog>
+<script type="module" src="./app.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')</script>
+</body></html>
